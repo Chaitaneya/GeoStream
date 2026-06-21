@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ── IDKstream Dark Deco Design Tokens ─────────────────── */
+/* ── Design Tokens ─────────────────────────────────── */
 @theme {
   --color-void: #060608;
   --color-void-light: #0d0d12;
@@ -27,8 +27,10 @@
   --color-text-secondary: #9e9b8f;
   --color-text-muted: #5e5c54;
 
-  --font-display: 'VT323', monospace;
-  --font-mono: 'VT323', monospace;
+  /* Modern Typography */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-crt: 'VT323', monospace;
 }
 
 /* ── Global Reset & Base ─────────────────────────────── */
@@ -45,9 +47,9 @@
 @layer base {
   html {
     font-family: var(--font-display);
-    font-size: 19px; /* Make the pixel font readable */
-    letter-spacing: 0.05em;
-    -webkit-font-smoothing: none; /* Keep CRT font crisp and blocky */
+    font-size: 16px;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     color-scheme: dark;
   }
@@ -66,7 +68,7 @@
   }
 }
 
-/* ── Custom Scrollbars (Bakelite/Brass Theme) ───────── */
+/* ── Custom Scrollbars ───────────────────────────────── */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -92,55 +94,6 @@
   color: var(--color-brass-light);
 }
 
-/* ── Dark Deco Geometric Wallpaper Pattern ───────────── */
-.art-deco-wallpaper {
-  background-color: var(--color-void);
-  background-image: 
-    linear-gradient(45deg, rgba(197, 160, 89, 0.02) 25%, transparent 25%, transparent 75%, rgba(197, 160, 89, 0.02) 75%),
-    linear-gradient(135deg, rgba(197, 160, 89, 0.02) 25%, transparent 25%, transparent 75%, rgba(197, 160, 89, 0.02) 75%),
-    radial-gradient(circle at 50% 50%, rgba(197, 160, 89, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: 0 0, 20px 20px, 0 0;
-}
-
-/* ── Ambient Cinematic Lighting ──────────────────────── */
-.ambient-glow {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: 
-    radial-gradient(ellipse at 50% 35%, 
-      color-mix(in srgb, var(--color-brass) 5%, transparent) 0%, 
-      transparent 70%),
-    radial-gradient(circle at 50% 50%, 
-      transparent 40%, 
-      rgba(0, 0, 0, 0.85) 100%);
-  z-index: 1;
-}
-
-/* ── Bakelite Material Style ─────────────────────────── */
-.bakelite-cabinet {
-  background: linear-gradient(135deg, #1f140e 0%, #150d0a 50%, #0d0806 100%);
-  background-image: 
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.04) 0%, transparent 40%),
-    linear-gradient(90deg, rgba(255, 120, 0, 0.01) 0%, rgba(0,0,0,0.02) 100%),
-    linear-gradient(180deg, #281b13, #0d0705);
-  border: 4px solid #080403;
-  box-shadow: 
-    inset 0 4px 6px rgba(255, 255, 255, 0.08), 
-    inset 0 -4px 6px rgba(0, 0, 0, 0.9),
-    0 15px 45px rgba(0, 0, 0, 0.95);
-}
-
-.brass-trim {
-  border: 1px solid var(--color-brass-dark);
-  box-shadow: 
-    0 0 0 1px var(--color-brass),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-  background: linear-gradient(180deg, var(--color-brass-dark), var(--color-brass), var(--color-brass-dark));
-}
-
 /* ── Glowing Phosphor Typography ─────────────────────── */
 .amber-glow {
   color: var(--color-signal-amber);
@@ -156,25 +109,6 @@
     0 0 2px rgba(34, 255, 136, 0.9),
     0 0 6px rgba(34, 255, 136, 0.5),
     0 0 12px rgba(34, 255, 136, 0.3);
-}
-
-/* ── CRT Curvature & Curvilinear Glass simulation ───── */
-.crt-glass-shield {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 10%,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.0) 50%
-  );
-  box-shadow: 
-    inset 0 12px 24px rgba(255, 255, 255, 0.06),
-    inset 0 -12px 24px rgba(0, 0, 0, 0.85),
-    inset 12px 0 24px rgba(0, 0, 0, 0.6),
-    inset -12px 0 24px rgba(0, 0, 0, 0.6);
-  z-index: 25;
 }
 
 /* ── Animations ──────────────────────────────────────── */
@@ -306,3 +240,216 @@
   animation: screen-warp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 
+/* ══════════════════════════════════════════════════════════
+   CRT TV Frame — PNG Overlay Approach
+   The trythis.png has a transparent screen cutout.
+   Video renders behind, the PNG sits on top as a frame.
+   
+   Editable sizing via custom properties:
+     --tv-width:  total TV width  (default 420px desktop, 280px mobile)
+     --tv-height: computed from aspect ratio (~0.74 of width)
+   ══════════════════════════════════════════════════════════ */
+
+.crt-tv-wrapper {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* JS-driven drag-to-resize handle */
+.crt-resize-handle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  cursor: se-resize;
+  z-index: 25;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.crt-resize-handle::before {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(135deg, transparent 50%, rgba(197, 160, 89, 0.5) 50%);
+  border-radius: 0 0 2px 0;
+}
+
+.crt-tv-wrapper:hover .crt-resize-handle {
+  opacity: 1;
+}
+
+/* The PNG frame overlaid on top of the video */
+.crt-tv-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background-image: url('/crt-frame.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* The video viewport — positioned to match the transparent screen cutout */
+.crt-tv-screen {
+  position: absolute;
+  /* These insets match the transparent cutout area of trythis.png */
+  top: 7%;
+  left: 5.5%;
+  width: 66%;
+  height: 84%;
+  overflow: hidden;
+  background: #000;
+  border-radius: 8px;
+}
+
+/* CRT shader effects layered on top of the video, below the frame */
+.crt-tv-screen .crt-scanlines {
+  position: absolute;
+  inset: 0;
+  background: 
+    repeating-linear-gradient(
+      rgba(18, 16, 16, 0) 0px, 
+      rgba(18, 16, 16, 0) 2px, 
+      rgba(0, 0, 0, 0.3) 2px, 
+      rgba(0, 0, 0, 0.3) 4px
+    ), 
+    linear-gradient(
+      90deg, 
+      rgba(255, 0, 0, 0.03) 0%, 
+      rgba(0, 255, 0, 0.015) 33%, 
+      rgba(0, 0, 255, 0.03) 66%
+    );
+  background-size: 100% 4px, 6px 100%;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.crt-tv-screen .crt-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle, 
+    transparent 55%, 
+    rgba(0, 0, 0, 0.7) 100%
+  );
+  z-index: 16;
+  pointer-events: none;
+}
+
+.crt-tv-screen .crt-glass {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 15%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 65%);
+  z-index: 17;
+  pointer-events: none;
+}
+
+/* Hover controls container inside the TV screen */
+.crt-tv-controls {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.crt-tv-controls.hidden {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+.crt-tv-controls.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Split Panel Layout ──────────────────────────────── */
+.game-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.game-layout > * {
+  pointer-events: auto;
+}
+
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  width: 45%;
+  min-width: 320px;
+  max-width: 750px;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.left-panel > * {
+  pointer-events: auto;
+}
+
+/* ── Score Panel ─────────────────────────────────────── */
+.score-panel {
+  width: 100%;
+  background: rgba(11, 12, 16, 0.82);
+  border: 1px solid rgba(197, 160, 89, 0.18);
+  border-radius: 10px;
+  padding: 10px 14px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Twinkle keyframe for HUD/Status alerts */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out forwards;
+}
+
+/* ── Responsive — Mobile ─────────────────────────────── */
+@media (max-width: 768px) {
+  .crt-tv-wrapper {
+    --tv-width: 280px;
+  }
+
+  .left-panel {
+    width: 100%;
+    min-width: unset;
+    max-width: unset;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .game-layout {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 80px;
+  }
+
+  .score-panel {
+    width: var(--tv-width, 280px);
+  }
+}

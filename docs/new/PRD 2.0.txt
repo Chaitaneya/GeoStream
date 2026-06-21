@@ -77,3 +77,4 @@ Transform the existing IDKstream live-video engine into an interactive geographi
 ---
 
 To finalize the visual feedback on the globe before passing this to a developer or generator, what color should the highlight be when a user hovers over a country, and what color should the trajectory line be during the reveal?
+

@@ -1,8 +1,8 @@
 /**
- * IDKstream — Loading Screen
+ * Loading Screen
  *
  * Full-viewport loading state displayed during initial data hydration.
- * Features a CRT-styled animation with scanning effect.
+ * Features a styled animation with scanning effect.
  */
 
 export function LoadingScreen() {
@@ -57,15 +57,16 @@ export function LoadingScreen() {
           className="animate-flicker text-4xl font-bold tracking-tight"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          <span className="text-text-primary">IDK</span>
-          <span className="text-signal-cyan">stream</span>
+          <span className="text-signal-amber">GEO</span>
+          <span className="text-signal-cyan">STREAM</span>
         </h1>
 
         {/* Tagline */}
         <p
-          className="text-base tracking-widest text-signal-amber font-mono font-bold uppercase amber-glow"
+          className="text-sm tracking-widest text-text-secondary font-semibold uppercase"
+          style={{ fontFamily: 'var(--font-mono)' }}
         >
-          Tuning into the unknown
+          Decoding the world, one stream at a time
         </p>
       </div>
 
@@ -73,7 +74,8 @@ export function LoadingScreen() {
       <div className="relative z-10 flex flex-col items-center gap-4">
         <div className="loader-ring" />
         <p
-          className="text-sm tracking-wider text-text-primary font-mono"
+          className="text-sm tracking-wider text-text-primary"
+          style={{ fontFamily: 'var(--font-mono)' }}
         >
           Loading global channel database...
         </p>

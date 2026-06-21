@@ -172,3 +172,36 @@ export interface IDKStreamState {
   sharePlaylist: (id: string) => Promise<string | null>;
   setSharedPlaylist: (playlist: Playlist | null) => void;
 }
+
+// ============================================================
+// Game System Types (PRD 2.0)
+// ============================================================
+
+/** Game round state */
+export interface GameRound {
+  roundNumber: number;
+  targetStream: IPTVChannel;       // The stream being played (hidden country)
+  targetCountryCode: string;       // ISO 3166-1 alpha-2 (hidden from DOM)
+  guessedCountryCode: string | null;
+  isRevealed: boolean;
+  score: number;
+  distanceKm: number | null;
+}
+
+/** Persistent game session (localStorage) */
+export interface GameSession {
+  totalScore: number;
+  roundsPlayed: number;
+  currentRound: number;
+  highScore: number;
+  rounds: GameRound[];
+}
+
+/** Country centroid data for Haversine calculations */
+export interface CountryCentroid {
+  code: string;     // ISO alpha-2
+  name: string;
+  lat: number;
+  lng: number;
+}
+

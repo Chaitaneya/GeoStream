@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { useIDKStreamStore } from '../store/useIDKStreamStore';
+import { useGameStore } from '../store/useGameStore';
 import type { IPTVChannel } from '../types';
 
 interface HlsPlayerProps {
@@ -15,6 +16,11 @@ export function HlsPlayer({ stream }: HlsPlayerProps) {
   const volume = useIDKStreamStore((s) => s.volume);
   const isMuted = useIDKStreamStore((s) => s.isMuted);
   const pushError = useIDKStreamStore((s) => s.pushError);
+
+  // Game state
+  const gameActive = useGameStore((s) => s.gameActive);
+  const currentRound = useGameStore((s) => s.currentRound);
+  const isRevealed = currentRound?.isRevealed || false;
 
   // Component states
   const [loading, setLoading] = useState(true);
@@ -191,9 +197,15 @@ export function HlsPlayer({ stream }: HlsPlayerProps) {
         <div className="text-text-primary text-base font-bold tracking-wide mt-1 uppercase green-glow max-w-[280px] truncate">
           {stream.name}
         </div>
-        <div className="text-xs text-text-primary uppercase font-bold tracking-wide">
-          ORIGIN: {stream.country || 'GLOBAL'}
-        </div>
+        {(!gameActive || isRevealed) ? (
+          <div className="text-xs text-text-primary uppercase font-bold tracking-wide">
+            ORIGIN: {stream.country || 'GLOBAL'}
+          </div>
+        ) : (
+          <div className="text-xs text-amber-500/80 uppercase font-bold tracking-wider animate-pulse">
+            ORIGIN: [ENCRYPTED SIGNAL]
+          </div>
+        )}
         {stream.categories && stream.categories.length > 0 && (
           <div className="text-xs text-text-secondary uppercase">
             GENRE: {stream.categories.join(' / ')}
@@ -211,7 +223,10 @@ export function HlsPlayer({ stream }: HlsPlayerProps) {
       {/* Playback Error Overlay */}
       {playerError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-30 p-6 text-center animate-fade-in-up font-mono">
-          <span className="text-4xl mb-2">📡</span>
+          <svg className="w-10 h-10 text-signal-red/80 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 18.75a6 6 0 0 0 6-6c0-1.8-1-3.3-2.5-4.03M6 12.75a6 6 0 0 1 2.5-4.03M12 2.25v2.06c4.01.91 7 4.49 7 8.77 0 1.9-.6 3.65-1.64 5.08M6.64 16.08A8.96 8.96 0 0 1 5 12.08c0-4.28 2.99-7.86 7-8.77v2.06" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+          </svg>
           <span className="text-signal-red text-xs font-bold tracking-widest uppercase mb-1">
             Signal Interrupted
           </span>

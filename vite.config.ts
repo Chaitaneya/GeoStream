@@ -56,6 +56,7 @@ export default defineConfig({
         // Do NOT precache media streams
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\.m3u8$/, /\.ts$/],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4MB to support large bundled 3D assets
       },
     }),
   ],

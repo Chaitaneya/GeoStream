@@ -1,8 +1,8 @@
 /**
- * IDKstream — Main Application Component
+ * Main Application Component
  *
- * Handles initial data hydration, auth state synchronization,
- * and renders the main layout.
+ * Handles initial data hydration and renders the main layout.
+ * No login or auth — purely client-side game.
  */
 
 import { useEffect } from 'react';
@@ -13,8 +13,6 @@ import { MainScreen } from './components/MainScreen';
 import { initTelemetry } from './services/telemetryService';
 import { loadBlocklist } from './services/corsBlocklist';
 import { startPreWarmingLoop, stopPreWarmingLoop } from './services/validationService';
-import { onAuthStateChange, extractUserProfile, getSession } from './services/authService';
-import { fetchPlaylistByShareCode } from './services/playlistService';
 
 export default function App() {
   const isDataLoaded = useIDKStreamStore((s) => s.isDataLoaded);
@@ -23,11 +21,6 @@ export default function App() {
   const setChannels = useIDKStreamStore((s) => s.setChannels);
   const setDataLoading = useIDKStreamStore((s) => s.setDataLoading);
   const setDataError = useIDKStreamStore((s) => s.setDataError);
-  const setUser = useIDKStreamStore((s) => s.setUser);
-  const syncBookmarks = useIDKStreamStore((s) => s.syncBookmarks);
-  const syncPlaylists = useIDKStreamStore((s) => s.syncPlaylists);
-  const setBookmarks = useIDKStreamStore((s) => s.setBookmarks);
-  const setPlaylists = useIDKStreamStore((s) => s.setPlaylists);
 
   // ── Data hydration & pre-warming ─────────────────────
   useEffect(() => {
@@ -46,7 +39,7 @@ export default function App() {
           startPreWarmingLoop();
         }
       } catch (err) {
-        console.error('[IDKstream] Data hydration failed:', err);
+        console.error('[App] Data hydration failed:', err);
         if (!cancelled) {
           setDataError(
             err instanceof Error ? err.message : 'Failed to load channel data'
@@ -62,55 +55,6 @@ export default function App() {
       stopPreWarmingLoop();
     };
   }, [setChannels, setDataLoading, setDataError]);
-
-  // ── Auth state listener ──────────────────────────────
-  useEffect(() => {
-    // Check for existing session on mount (handles OAuth redirect return)
-    getSession().then((session) => {
-      if (session) {
-        const profile = extractUserProfile(session);
-        setUser(profile);
-        syncBookmarks();
-        syncPlaylists();
-      }
-    });
-
-    // Subscribe to auth changes (login/logout events)
-    const unsubscribe = onAuthStateChange((_event, session) => {
-      if (session) {
-        const profile = extractUserProfile(session);
-        setUser(profile);
-        syncBookmarks();
-        syncPlaylists();
-      } else {
-        setUser(null);
-        setBookmarks([]);
-        setPlaylists([]);
-      }
-    });
-
-    return unsubscribe;
-  }, [setUser, syncBookmarks, syncPlaylists, setBookmarks, setPlaylists]);
-
-  // ── Playlist sharing URL routing ──────────────────────
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const playlistCode = params.get('playlist');
-    if (playlistCode) {
-      fetchPlaylistByShareCode(playlistCode).then((playlist) => {
-        if (playlist) {
-          console.log('[IDKstream] Loaded shared playlist:', playlist);
-          useIDKStreamStore.getState().setSharedPlaylist(playlist);
-        } else {
-          console.error('[IDKstream] Shared playlist not found or private');
-          // Clean up invalid query param
-          const url = new URL(window.location.href);
-          url.searchParams.delete('playlist');
-          window.history.replaceState({}, '', url.toString());
-        }
-      });
-    }
-  }, []);
 
   // Error state
   if (dataError) {
@@ -131,16 +75,17 @@ function ErrorScreen({ error, onRetry }: { error: string; onRetry: () => void })
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8">
       <div className="text-6xl">📡</div>
-      <h1 className="font-display text-2xl font-semibold text-signal-red">
+      <h1 className="text-2xl font-semibold text-signal-red" style={{ fontFamily: 'var(--font-display)' }}>
         Signal Lost
       </h1>
-      <p className="max-w-md text-center font-mono text-sm text-text-secondary">
+      <p className="max-w-md text-center text-sm text-text-secondary" style={{ fontFamily: 'var(--font-mono)' }}>
         {error}
       </p>
       <button
         id="retry-button"
         onClick={onRetry}
-        className="glass-sm cursor-pointer px-6 py-3 font-mono text-sm text-signal-cyan transition-all hover:border-signal-cyan"
+        className="glass-sm cursor-pointer px-6 py-3 text-sm text-signal-cyan transition-all hover:border-signal-cyan"
+        style={{ fontFamily: 'var(--font-mono)' }}
       >
         ↻ Retry Connection
       </button>
