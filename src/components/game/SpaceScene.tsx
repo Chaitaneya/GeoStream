@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Starfield } from './Starfield';
@@ -39,8 +40,10 @@ export function SpaceScene() {
         {/* Twinkling Starfield */}
         <Starfield />
 
-        {/* 3D Political Globe */}
-        <Globe />
+        {/* 3D Photorealistic Globe (Suspense while satellite textures load) */}
+        <Suspense fallback={null}>
+          <Globe />
+        </Suspense>
 
         {/* Interactive camera constraints */}
         <OrbitControls

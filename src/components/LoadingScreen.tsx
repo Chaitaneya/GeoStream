@@ -2,53 +2,61 @@
  * Loading Screen
  *
  * Full-viewport loading state displayed during initial data hydration.
- * Features a styled animation with scanning effect.
+ * Matches the app's dark void + brass/gold theme with a subtle globe wireframe.
  */
 
 export function LoadingScreen() {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center gap-8 overflow-hidden">
-      {/* Background gradient */}
+    <div
+      className="relative flex min-h-dvh flex-col items-center justify-center gap-8 overflow-hidden"
+      style={{ background: 'var(--color-void)' }}
+    >
+      {/* Background gradient — dark brass ambient */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background: `
             radial-gradient(ellipse at 50% 30%, 
-              color-mix(in srgb, var(--color-signal-cyan) 6%, transparent) 0%, 
+              rgba(197, 160, 89, 0.06) 0%, 
               transparent 60%),
             radial-gradient(ellipse at 80% 80%, 
-              color-mix(in srgb, var(--color-signal-magenta) 4%, transparent) 0%, 
+              rgba(197, 160, 89, 0.03) 0%, 
               transparent 50%)
           `,
         }}
       />
 
-      {/* Scanline sweep */}
+      {/* Scanline sweep — brass tone */}
       <div
-        className="animate-scanline pointer-events-none absolute left-0 right-0 h-[2px] opacity-30"
+        className="animate-scanline pointer-events-none absolute left-0 right-0 h-[2px] opacity-20"
         style={{
-          background: `linear-gradient(90deg, transparent, var(--color-signal-cyan), transparent)`,
+          background: `linear-gradient(90deg, transparent, var(--color-brass), transparent)`,
         }}
       />
 
       {/* Logo & Text */}
       <div className="animate-fade-in-up relative z-10 flex flex-col items-center gap-6">
-        {/* Signal icon */}
-        <div className="animate-pulse-glow flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-surface">
+        {/* Globe wireframe icon */}
+        <div
+          className="animate-pulse-glow flex h-20 w-20 items-center justify-center rounded-2xl"
+          style={{
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
           <svg
             width="36"
             height="36"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="var(--color-signal-cyan)"
+            stroke="var(--color-brass)"
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M2 12C2 6.477 6.477 2 12 2s10 4.477 10 10" />
-            <path d="M5 12a7 7 0 0 1 7-7 7 7 0 0 1 7 7" />
-            <path d="M8 12a4 4 0 0 1 4-4 4 4 0 0 1 4 4" />
-            <circle cx="12" cy="12" r="1" fill="var(--color-signal-cyan)" />
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            <path d="M2 12h20" />
           </svg>
         </div>
 
@@ -57,14 +65,17 @@ export function LoadingScreen() {
           className="animate-flicker text-4xl font-bold tracking-tight"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          <span className="text-signal-amber">GEO</span>
-          <span className="text-signal-cyan">STREAM</span>
+          <span style={{ color: 'var(--color-brass-light)' }}>GEO</span>
+          <span style={{ color: 'var(--color-text-primary)' }}>STREAM</span>
         </h1>
 
         {/* Tagline */}
         <p
-          className="text-sm tracking-widest text-text-secondary font-semibold uppercase"
-          style={{ fontFamily: 'var(--font-mono)' }}
+          className="text-sm tracking-widest font-semibold uppercase"
+          style={{
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--color-text-muted)',
+          }}
         >
           Decoding the world, one stream at a time
         </p>
@@ -74,17 +85,20 @@ export function LoadingScreen() {
       <div className="relative z-10 flex flex-col items-center gap-4">
         <div className="loader-ring" />
         <p
-          className="text-sm tracking-wider text-text-primary"
-          style={{ fontFamily: 'var(--font-mono)' }}
+          className="text-sm tracking-wider"
+          style={{
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--color-text-secondary)',
+          }}
         >
           Loading global channel database...
         </p>
       </div>
 
-      {/* Bottom decorative bar */}
+      {/* Bottom decorative bar — brass gradient */}
       <div className="absolute bottom-0 left-0 right-0 h-[1px]" style={{
-        background: `linear-gradient(90deg, transparent, var(--color-signal-cyan), transparent)`,
-        opacity: 0.3,
+        background: `linear-gradient(90deg, transparent, var(--color-brass-dark), transparent)`,
+        opacity: 0.4,
       }} />
     </div>
   );

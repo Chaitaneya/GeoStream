@@ -2,6 +2,7 @@ import { useEffect, useRef, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useTexture } from '@react-three/drei';
 import geojson from '../../assets/geo/countries.json';
 import { useGameStore } from '../../store/useGameStore';
 import { TrajectoryArc } from './TrajectoryArc';
@@ -28,37 +29,6 @@ const geojsonTyped = (geojson as unknown) as {
   features: GeoJsonFeature[];
 };
 
-// ── Natural Biome-based color palette for a realistic earth ──
-const ARID_COUNTRIES = new Set([
-  'DZ', 'LY', 'EG', 'SD', 'TD', 'NE', 'ML', 'MR', 'EH',
-  'SA', 'YE', 'OM', 'AE', 'QA', 'KW', 'IQ', 'IR', 'JO', 'SY', 'LB', 'IL', 'PS',
-  'AF', 'PK', 'UZ', 'TM', 'KZ', 'MN', 'AU'
-]);
-
-const POLAR_COUNTRIES = new Set([
-  'GL', 'IS', 'AQ', 'FK', 'TF'
-]);
-
-function getNaturalColorsForCountry(code: string): { fill: string; border: string } {
-  const upper = code.toUpperCase();
-  if (POLAR_COUNTRIES.has(upper)) {
-    return { fill: '#f1f5f9', border: '#cbd5e1' }; // Icy White
-  }
-  if (ARID_COUNTRIES.has(upper)) {
-    return { fill: '#dfc49f', border: '#bfa682' }; // Sandy/Desert Beige
-  }
-  // Lush Green - procedural variety based on country code character hash
-  const charCodeSum = upper.charCodeAt(0) + (upper.charCodeAt(1) || 0);
-  const variant = charCodeSum % 3;
-  if (variant === 0) {
-    return { fill: '#2b6636', border: '#447d51' }; // Forest Green
-  } else if (variant === 1) {
-    return { fill: '#387a3e', border: '#509156' }; // Olive Green
-  } else {
-    return { fill: '#20502a', border: '#366841' }; // Moss Green
-  }
-}
-
 // Point-in-polygon checks for picking countries from UV coordinates
 function isPointInPolygon(lng: number, lat: number, coordinates: [number, number][][]): boolean {
   const outerRing = coordinates[0];
@@ -82,11 +52,24 @@ function isPointInMultiPolygon(lng: number, lat: number, coordinates: [number, n
 export function Globe() {
   const globeGroupRef = useRef<THREE.Group>(null);
   const globeRef = useRef<THREE.Mesh>(null);
+  const overlayRef = useRef<THREE.Mesh>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
-  const textureRef = useRef<THREE.CanvasTexture>(null);
+  const overlayTextureRef = useRef<THREE.CanvasTexture>(null);
   const { size } = useThree();
 
   const isMobile = size.width < 768;
+
+  // Load satellite textures from local /public/ directory (drei handles caching + Suspense)
+  const { earthMap, bumpMap } = useTexture({
+    earthMap: '/textures/earth-blue-marble.jpg',
+    bumpMap: '/textures/earth-topology.png',
+  });
+
+  // Set proper color space on the earth texture
+  useEffect(() => {
+    earthMap.colorSpace = THREE.SRGBColorSpace;
+    earthMap.anisotropy = 8;
+  }, [earthMap]);
 
   // Retrieve game states and actions
   const hoveredCountry = useGameStore((state) => state.hoveredCountry);
@@ -157,8 +140,8 @@ export function Globe() {
     return null;
   };
 
-  // Create HTML Canvas to draw Equirectangular texture map
-  const canvas = useMemo(() => {
+  // ── Overlay Canvas (transparent, only draws highlighted countries) ──
+  const overlayCanvas = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 2048;
     c.height = 1024;
@@ -178,10 +161,10 @@ export function Globe() {
 
     // Create 2D grid value noise generator
     const grid: number[][] = [];
-    const size = 16;
-    for (let i = 0; i <= size; i++) {
+    const gridSize = 16;
+    for (let i = 0; i <= gridSize; i++) {
       grid[i] = [];
-      for (let j = 0; j <= size; j++) {
+      for (let j = 0; j <= gridSize; j++) {
         grid[i][j] = Math.random();
       }
     }
@@ -189,10 +172,10 @@ export function Globe() {
     const lerp = (a: number, b: number, t: number) => a + (b - a) * (3 * t * t - 2 * t * t * t);
 
     const noise = (x: number, y: number) => {
-      const x0 = Math.floor(x) % size;
-      const x1 = (x0 + 1) % size;
-      const y0 = Math.floor(y) % size;
-      const y1 = (y0 + 1) % size;
+      const x0 = Math.floor(x) % gridSize;
+      const x1 = (x0 + 1) % gridSize;
+      const y0 = Math.floor(y) % gridSize;
+      const y1 = (y0 + 1) % gridSize;
       const tx = x - Math.floor(x);
       const ty = y - Math.floor(y);
       return lerp(
@@ -243,21 +226,16 @@ export function Globe() {
     return c;
   }, []);
 
-  // Repaint canvas when state changes (hovered, selected, revealed)
+  // ── Repaint overlay canvas (transparent with only highlighted countries) ──
   useEffect(() => {
-    const ctx = canvas.getContext('2d');
+    const ctx = overlayCanvas.getContext('2d');
     if (!ctx) return;
 
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = overlayCanvas.width;
+    const h = overlayCanvas.height;
 
-    // Ocean styling — Realistic deep dark blue-to-black gradient
-    const oceanGrad = ctx.createLinearGradient(0, 0, w, h);
-    oceanGrad.addColorStop(0, '#0a1528');
-    oceanGrad.addColorStop(0.5, '#050b16');
-    oceanGrad.addColorStop(1, '#091324');
-    ctx.fillStyle = oceanGrad;
-    ctx.fillRect(0, 0, w, h);
+    // Clear entirely transparent
+    ctx.clearRect(0, 0, w, h);
 
     // Map longitude/latitude coordinates linearly to canvas pixel space
     const toCanvasCoords = (lng: number, lat: number) => {
@@ -266,46 +244,50 @@ export function Globe() {
       return [x, y];
     };
 
-    // Draw all landmasses with biome-based natural colors
+    const isRevealedState = isRoundRevealed || isRevealing;
+
+    // Only draw countries that need highlighting
     geojsonTyped.features.forEach((feature: GeoJsonFeature) => {
       const props = feature.properties;
       const code = (props.ISO_A2 || props.ISO_A2_EH || '').toUpperCase();
       if (!code || code === '-99') return;
 
-      // Get natural colors based on biome mapping
-      const baseColors = getNaturalColorsForCountry(code);
-      let fillStyle = baseColors.fill;
-      let borderStyle = baseColors.border;
-
       const isTarget = code === targetCountryCode;
       const isGuess = code === selectedCountry;
-      const isRevealedState = isRoundRevealed || isRevealing;
+      const isHovered = code === hoveredCountry;
+
+      let fillStyle: string | null = null;
+      let borderStyle: string | null = null;
+      let fillAlpha = 0;
 
       if (isRevealedState) {
         if (isTarget) {
-          // Highlight target — bright green
-          fillStyle = '#22c55e';
+          fillStyle = 'rgba(34, 197, 94, 0.65)';   // Bright green
           borderStyle = '#4ade80';
+          fillAlpha = 1;
         } else if (isGuess) {
-          // Highlight incorrect guess — bright red-orange
-          fillStyle = '#ef4444';
+          fillStyle = 'rgba(239, 68, 68, 0.6)';    // Bright red
           borderStyle = '#f87171';
+          fillAlpha = 1;
         }
       } else {
         if (isGuess) {
-          // Current selected country — bright amber
-          fillStyle = '#f59e0b';
+          fillStyle = 'rgba(245, 158, 11, 0.55)';  // Selected amber
           borderStyle = '#fbbf24';
-        } else if (code === hoveredCountry) {
-          // Hovered country — warm highlight
-          fillStyle = '#d4a055';
-          borderStyle = '#e8b868';
+          fillAlpha = 1;
+        } else if (isHovered) {
+          fillStyle = 'rgba(212, 160, 85, 0.4)';   // Hovered warm
+          borderStyle = 'rgba(232, 184, 104, 0.7)';
+          fillAlpha = 1;
         }
       }
 
+      // Skip countries that don't need highlighting — keep overlay transparent
+      if (!fillStyle || fillAlpha === 0) return;
+
       ctx.fillStyle = fillStyle;
-      ctx.strokeStyle = borderStyle;
-      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = borderStyle || 'transparent';
+      ctx.lineWidth = 1.2;
 
       const geom = feature.geometry;
       const drawPolygon = (ring: [number, number][]) => {
@@ -332,13 +314,13 @@ export function Globe() {
       }
     });
 
-    // Notify Three.js that texture content has changed
-    if (textureRef.current) {
-      textureRef.current.needsUpdate = true;
+    // Notify Three.js that overlay texture content has changed
+    if (overlayTextureRef.current) {
+      overlayTextureRef.current.needsUpdate = true;
     }
-  }, [hoveredCountry, selectedCountry, targetCountryCode, isRoundRevealed, isRevealing, canvas]);
+  }, [hoveredCountry, selectedCountry, targetCountryCode, isRoundRevealed, isRevealing, overlayCanvas]);
 
-  // Handle raycast interactions
+  // Handle raycast interactions (on the base globe mesh)
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (isRevealing || isRoundRevealed) return;
@@ -420,7 +402,7 @@ export function Globe() {
         />
       </mesh>
 
-      {/* 3D Globe Mesh */}
+      {/* 3D Globe Mesh — Photorealistic Satellite Texture */}
       <mesh
         ref={globeRef}
         scale={[globeScale, globeScale, globeScale]}
@@ -430,17 +412,33 @@ export function Globe() {
       >
         <sphereGeometry args={[1, 64, 64]} />
         <meshStandardMaterial
-          roughness={0.55}
-          metalness={0.1}
-          bumpScale={0.02}
+          roughness={0.6}
+          metalness={0.05}
+          map={earthMap}
+          bumpMap={bumpMap}
+          bumpScale={0.04}
+        />
+      </mesh>
+
+      {/* Transparent Overlay — Country Highlights */}
+      <mesh
+        ref={overlayRef}
+        scale={[globeScale * 1.002, globeScale * 1.002, globeScale * 1.002]}
+        raycast={() => null}
+      >
+        <sphereGeometry args={[1, 64, 64]} />
+        <meshBasicMaterial
+          transparent={true}
+          depthWrite={false}
+          blending={THREE.NormalBlending}
         >
           <canvasTexture
-            ref={textureRef}
+            ref={overlayTextureRef}
             attach="map"
-            image={canvas}
+            image={overlayCanvas}
             colorSpace={THREE.SRGBColorSpace}
           />
-        </meshStandardMaterial>
+        </meshBasicMaterial>
       </mesh>
 
       {/* 3D Clouds Mesh (Procedural drifting fractal noise clouds) */}
@@ -452,7 +450,7 @@ export function Globe() {
         <sphereGeometry args={[1, 64, 64]} />
         <meshStandardMaterial
           transparent={true}
-          opacity={0.45}
+          opacity={0.35}
           depthWrite={false}
           blending={THREE.NormalBlending}
         >

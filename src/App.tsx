@@ -73,19 +73,46 @@ export default function App() {
 // ── Error Screen ──────────────────────────────────────
 function ErrorScreen({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8">
-      <div className="text-6xl">📡</div>
-      <h1 className="text-2xl font-semibold text-signal-red" style={{ fontFamily: 'var(--font-display)' }}>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8" style={{ background: 'var(--color-void)' }}>
+      {/* Signal lost icon */}
+      <div
+        className="flex h-20 w-20 items-center justify-center rounded-2xl"
+        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+      >
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="var(--color-signal-red)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 12C2 6.477 6.477 2 12 2s10 4.477 10 10" />
+          <path d="M5 12a7 7 0 0 1 7-7 7 7 0 0 1 7 7" />
+          <path d="M8 12a4 4 0 0 1 4-4 4 4 0 0 1 4 4" />
+          <circle cx="12" cy="12" r="1" fill="var(--color-signal-red)" />
+          <line x1="4" y1="4" x2="20" y2="20" stroke="var(--color-signal-red)" strokeWidth="2" />
+        </svg>
+      </div>
+      <h1 className="text-2xl font-semibold" style={{ fontFamily: 'var(--font-display)', color: 'var(--color-signal-red)' }}>
         Signal Lost
       </h1>
-      <p className="max-w-md text-center text-sm text-text-secondary" style={{ fontFamily: 'var(--font-mono)' }}>
+      <p className="max-w-md text-center text-sm" style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-text-secondary)' }}>
         {error}
       </p>
       <button
         id="retry-button"
         onClick={onRetry}
-        className="glass-sm cursor-pointer px-6 py-3 text-sm text-signal-cyan transition-all hover:border-signal-cyan"
-        style={{ fontFamily: 'var(--font-mono)' }}
+        className="cursor-pointer px-6 py-3 text-sm transition-all"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          background: 'var(--color-surface)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          color: 'var(--color-brass-light)',
+        }}
       >
         ↻ Retry Connection
       </button>
