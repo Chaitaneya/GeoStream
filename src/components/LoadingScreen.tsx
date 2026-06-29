@@ -36,28 +36,16 @@ export function LoadingScreen() {
 
       {/* Logo & Text */}
       <div className="animate-fade-in-up relative z-10 flex flex-col items-center gap-6">
-        {/* Globe wireframe icon */}
-        <div
-          className="animate-pulse-glow flex h-20 w-20 items-center justify-center rounded-2xl"
-          style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-          }}
-        >
-          <svg
-            width="36"
-            height="36"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="var(--color-brass)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            <path d="M2 12h20" />
-          </svg>
+        {/* Brand Logo */}
+        <div className="flex h-36 w-36 items-center justify-center animate-pulse">
+          <img
+            src="/app-logo.png"
+            alt="GeoStream Logo"
+            className="w-full h-full object-contain"
+            style={{
+              filter: 'drop-shadow(0 0 12px rgba(197, 160, 89, 0.45))',
+            }}
+          />
         </div>
 
         {/* Brand name */}
