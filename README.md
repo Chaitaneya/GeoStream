@@ -1,24 +1,29 @@
-# GeoStream // 3D Geographic Stream Game
+# GeoStream
 
-GeoStream is a high-fidelity, interactive 3D geographic deduction game built on top of live, public television broadcasts. Players study live unencrypted television feeds, hunt for geographic/linguistic clues, and lock in the source country on a rotating 3D space globe.
+<p align="center">
+  <img src="public/app-logo.png" alt="GeoStream Logo" width="320" style="border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" />
+</p>
 
----
-
-## 🎮 Core Gameplay Features
-
-- **Interactive 3D Space Globe**: A political boundary globe built with **React Three Fiber (R3F)** and **Three.js** that auto-rotates, highlights political borders on cursor hover, and locks selections on click.
-- **Dynamic Atmosphere & Clouds**: 
-  - An **Atmospheric Fresnel Glow** shader rendering a glowing scattering ring on the outer edges of the planet.
-  - A **Procedurally Generated Cloud Layer** using 2D fractal noise that drifts independently over the landmasses.
-- **Realistic Biome Theming**: Earth countries styled naturally based on global geography—desert/arid tones (e.g. Sahara, Middle East, Australia), icy tundra (Greenland, Antarctica), and lush organic greens for other regions.
-- **Bare CRT Video Monitor**: A flexible, resizable video viewport with authentic CSS/Shader retro CRT effects (barrel screen distortion, vignette, scanlines, and phosphor bleed).
-- **Trajectory Arc Mapping**: Glowing animated 3D tubes calculating distance offset via the **Haversine formula** between guessed and actual transmission centroids.
+<p align="center">
+  <strong>An interactive 3D geographic deduction game powered by unencrypted live global TV broadcasts.</strong>
+</p>
 
 ---
 
-## 📊 System Architecture & Engineering
+## 💡 Why We Built This (The Human Story)
 
-To handle hundreds of global IPTV feeds without buffering or dead signals, GeoStream utilizes a custom background streaming engine:
+Obscure regional TV broadcasts are a fascinating window into the world. If you tune into a local news feed from a small town in South America or a talk show in Eastern Europe, you instantly spot clues: billboard phone numbers, license plate styles, weather forecasts, distinct accents, and architectural patterns. It's the ultimate playground for geographic deduction (think *GeoGuessr* but for live media).
+
+But building a game on top of raw IPTV feeds is an absolute nightmare:
+- **CORS blocks** break video players constantly.
+- **Dead links** lead to infinite spinning loaders.
+- **Geo-IP restrictions** mean a stream might appear active, but refuse to serve actual video segments to your region.
+
+We built **GeoStream** to solve these engineering challenges, creating an instantaneous, stable "channel surfing" engine and laying an interactive 3D WebGL game board right on top of it.
+
+---
+
+## 🛠️ How It Works (The Tech Breakdown)
 
 ```mermaid
 graph TD
@@ -61,47 +66,57 @@ graph TD
     class Playback,K,O,P play;
 ```
 
-### 1. Data Ingestion & Caching
-Raw channel metadata and stream links are downloaded in parallel from the `iptv-org` repository. The data is joined, filtered to omit closed or NSFW feeds, narrowed exclusively to **HLS (.m3u8)** streams, and cached in **IndexedDB** using `localforage` (24-hour freshness lifespan).
+### 1. The Dual-Gate Stream Validation Loop
+To prevent the user from ever staring at a broken player, we run a background validation queue. The engine spawns headless `Hls.js` instances in the background to verify candidate feeds across two gates:
+* **Gate 1 (Manifest Check)**: Assures basic network reachability by parsing the `.m3u8` manifest file (`MANIFEST_PARSED`).
+* **Gate 2 (Segment/Fragment Check)**: Actually downloads the first video segment (`FRAG_LOADED`). This is crucial because many streams return a `200 OK` index but fail on segments due to regional Geo-IP blocking or server-side CORS limitations.
+* **Failure Penalty & CORS Blocklist**: If a stream fails either gate within 5 seconds, it is penalized by 25 points, and its domain is added to an IndexedDB-backed **CORS Blocklist** to skip it instantly in all future rounds.
 
-### 2. Weighted Pre-Warming Queue
-To keep game transitions instantaneous, a background validation loop keeps a buffer queue filled with up to 20 validated channels. Candidates are picked using **Weighted Random Selection** based on their historically recorded success telemetry (prioritizing high-health feeds and ignoring blocked domains).
+### 2. The 3D WebGL Globe & Raycasting
+The game board is a custom-shaded political globe built using **React Three Fiber (R3F)** and **Three.js**:
+* **NASA Blue Marble Texture**: The surface is wrapped in high-resolution NASA satellite imagery layered with a topology bump map for terrain depth.
+* **Poly-Picking Raycaster**: The political borders are loaded from a highly simplified GeoJSON dataset. We map 2D coordinates on the sphere's surface back to latitude and longitude, running bounding-box checks followed by **Ray-Polygon intersection tests** to highlight and select countries in real-time.
+* **Country Normalization**: IPTV registries use non-standard naming schemes (e.g., calling the UK "UK" instead of "GB"). We normalize all incoming channels to **ISO 3166-1 alpha-2** standard codes so that the video stream's actual origin matches the geometric shape on the globe.
 
-### 3. Dual-Gate Stream Validation
-Feeds are verified inside a hidden `<video>` element using a headless `Hls.js` instance before being queued:
-- **Gate 1 (Manifest Verification)**: Checks if the manifest parsed successfully (`MANIFEST_PARSED`), confirming basic network reachability.
-- **Gate 2 (Fragment Verification)**: Plays the stream silently to confirm the individual TS video segments are fetched successfully (`FRAG_LOADED`). This prevents loading manifests that appear healthy but fail to play due to Geo-IP blocks or CORS constraints.
+### 3. Haversine Proximity Scoring
+When you submit a guess, the game calculates the Great-Circle distance between the centroid of your guessed country and the actual broadcasting station using the **Haversine formula**:
 
-If either gate fails within a 5-second window, the feed's health score is penalized by 25 points, and the domain is written to a persistent **CORS Blocklist** to skip it instantly in all future loops.
+$$d = 2r \arcsin\left(\sqrt{\sin^2\left(\frac{\Delta\phi}{2}\right) + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\Delta\lambda}{2}\right)}\right)$$
+
+Points are awarded dynamically:
+* **Exact match**: 5,000 points.
+* **Within 500 km**: 4,000 to 4,999 points (linear interpolation).
+* **Beyond 5,000 km**: 0 points.
+* A glowing 3D trajectory arc then animates on the globe connecting your guess to the actual origin.
 
 ---
 
-## 🛠️ Technology Stack
+## 💻 Tech Stack
 
-- **Core**: React 19, TypeScript, Vite
-- **3D Graphics**: Three.js, React Three Fiber (R3F), `@react-three/drei`
-- **Video Playback**: Hls.js (HTML5 HLS client)
-- **Local Storage**: IndexedDB (managed via `localforage`)
-- **Styling**: Vanilla CSS, TailwindCSS (for theme tokens)
+- **Graphics**: Three.js, React Three Fiber (R3F), `@react-three/drei`
+- **Frontend**: React 19, TypeScript, Vite
+- **Storage**: IndexedDB (managed via `localforage` for performance)
+- **Player**: Raw HTML5 Video + `Hls.js` engine
+- **Styling**: Tailwind CSS & Vanilla CSS (custom CRT filter effects)
 
 ---
 
-## 🚀 Running Locally
+## 🚀 Getting Started
 
-1. **Clone & Install**:
+To run the game locally on your machine:
+
+1. **Install Dependencies**:
    ```bash
-   git clone <repository-url>
-   cd <repository-directory>
    npm install
    ```
 
-2. **Run Dev Server**:
+2. **Launch the Dev Server**:
    ```bash
    npm run dev
    ```
    Open `http://localhost:5173/` in your browser.
 
-3. **Verify Build**:
+3. **Production Build**:
    ```bash
    npm run build
    ```
