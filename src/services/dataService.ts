@@ -13,6 +13,7 @@
  */
 import localforage from 'localforage';
 import type { IPTVRawChannel, IPTVRawStream, IPTVChannel } from '../types';
+import { normalizeCountryCode } from './countryNormalization';
 
 // ── localforage stores ────────────────────────────────
 const channelStore = localforage.createInstance({
@@ -122,7 +123,7 @@ async function fetchAndSanitize(): Promise<IPTVChannel[]> {
       id: channel.id,
       name: channel.name,
       url: stream.url,
-      country: channel.country || 'Unknown',
+      country: normalizeCountryCode(channel.country || 'Unknown'),
       language: 'Unknown', // streams.json doesn't carry language; will enrich later if needed
       categories: channel.categories || [],
     });
